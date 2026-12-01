@@ -40,6 +40,29 @@
 // CONFIGURATION — edit this section to match what's plugged in
 // =====================================================================
 
+// ---- DEVICE PROFILE: the one line to change per board ----
+//   PROFILE_STRIP : strip on output 1 (A3) + 14-segment displays
+//                   -> shows on the Mac as "MIDI Lights Strip"
+//   PROFILE_RINGS : ring chain on output 2 (A1)
+//                   -> shows on the Mac as "MIDI Lights Rings"
+//   PROFILE_ALL   : everything on one board (the original prototype)
+//                   -> shows on the Mac as "QT Py MIDI Lights"
+// Both boards use the same perfboard layout; only this line differs.
+#define PROFILE_ALL    0
+#define PROFILE_STRIP  1
+#define PROFILE_RINGS  2
+#define DEVICE_PROFILE PROFILE_ALL
+
+#if   DEVICE_PROFILE == PROFILE_STRIP
+const char* const USB_NAME = "MIDI Lights Strip";
+#elif DEVICE_PROFILE == PROFILE_RINGS
+const char* const USB_NAME = "MIDI Lights Rings";
+#else
+const char* const USB_NAME = "QT Py MIDI Lights";
+#endif
+const bool USE_STRIP = (DEVICE_PROFILE != PROFILE_RINGS);
+const bool USE_RINGS = (DEVICE_PROFILE != PROFILE_STRIP);
+
 // ---- MIDI channels (one per lighting category) ----
 //   ch 1  STRIP      CC 21/22/3 comets + pitched note flashes along the strip
 //   ch 2  DISPLAYS   alien glyphs, held-note brightness, ALL-chord message
@@ -57,11 +80,12 @@ struct PortConfig {
 };
 
 PortConfig PORTS[] = {
-  // pin  pixels  order                    brightness
-  {  A3,  50,     NEO_GRB  + NEO_KHZ800,   40 },   // 0: the strip
-  {  A2,  24,     NEO_GRB  + NEO_KHZ800,   80 },   // 1: 24-ring
-  {  A1,  144,    NEO_GRB  + NEO_KHZ800,   80 },   // 2: six 24-rings chained (DOUT -> next ring's DIN)
-  {  A0,  7,      NEO_GRB  + NEO_KHZ800,   80 },   // 3: 7-pixel jewel
+  // Ports the profile doesn't use get 0 pixels (switched off; their pin is held low).
+  // pin  pixels                  order                    brightness
+  {  A3,  USE_STRIP ? 50  : 0,    NEO_GRB  + NEO_KHZ800,   40 },   // 0: the strip            (output 1)
+  {  A2,  USE_RINGS ? 24  : 0,    NEO_GRB  + NEO_KHZ800,   80 },   // 1: 24-ring              (spare)
+  {  A1,  USE_RINGS ? 144 : 0,    NEO_GRB  + NEO_KHZ800,   80 },   // 2: six 24-rings chained (output 2)
+  {  A0,  USE_RINGS ? 7   : 0,    NEO_GRB  + NEO_KHZ800,   80 },   // 3: 7-pixel jewel        (spare)
 };
 const int NUM_PORTS = sizeof(PORTS) / sizeof(PORTS[0]);
 const int STRIP_PORT = 0;
@@ -111,18 +135,18 @@ struct RingConfig {
 RingConfig RINGS[] = {
   // port first count  ch                  note  hue    sat   decay  style
   {  1,   0,    24,    PERCUSSIVE_CHANNEL, 36,   0.00f, 1.0f, 350,   FLASH },  // kick (single ring on A2)
-  // A1 chain: six 24-rings, two pad notes each (first red / second green)
-  {  2,   0,    24,    PERCUSSIVE_CHANNEL, 1 ,   0.97f, 1.0f, PAD_DECAY, PAD_STYLE },  // ring 1, note 1: red
+  // A1 chain: six 24-rings, two pad notes each (first blue / second green)
+  {  2,   0,    24,    PERCUSSIVE_CHANNEL, 1 ,   0.66f, 1.0f, PAD_DECAY, PAD_STYLE },  // ring 1, note 1: blue
   {  2,   0,    24,    PERCUSSIVE_CHANNEL, 2 ,   0.33f, 1.0f, PAD_DECAY, PAD_STYLE },  // ring 1, note 2: green
-  {  2,   24,   24,    PERCUSSIVE_CHANNEL, 3 ,   0.97f, 1.0f, PAD_DECAY, PAD_STYLE },  // ring 2, note 3: red
+  {  2,   24,   24,    PERCUSSIVE_CHANNEL, 3 ,   0.66f, 1.0f, PAD_DECAY, PAD_STYLE },  // ring 2, note 3: blue
   {  2,   24,   24,    PERCUSSIVE_CHANNEL, 4 ,   0.33f, 1.0f, PAD_DECAY, PAD_STYLE },  // ring 2, note 4: green
-  {  2,   48,   24,    PERCUSSIVE_CHANNEL, 5 ,   0.97f, 1.0f, PAD_DECAY, PAD_STYLE },  // ring 3, note 5: red
+  {  2,   48,   24,    PERCUSSIVE_CHANNEL, 5 ,   0.66f, 1.0f, PAD_DECAY, PAD_STYLE },  // ring 3, note 5: blue
   {  2,   48,   24,    PERCUSSIVE_CHANNEL, 6 ,   0.33f, 1.0f, PAD_DECAY, PAD_STYLE },  // ring 3, note 6: green
-  {  2,   72,   24,    PERCUSSIVE_CHANNEL, 7 ,   0.97f, 1.0f, PAD_DECAY, PAD_STYLE },  // ring 4, note 7: red
+  {  2,   72,   24,    PERCUSSIVE_CHANNEL, 7 ,   0.66f, 1.0f, PAD_DECAY, PAD_STYLE },  // ring 4, note 7: blue
   {  2,   72,   24,    PERCUSSIVE_CHANNEL, 8 ,   0.33f, 1.0f, PAD_DECAY, PAD_STYLE },  // ring 4, note 8: green
-  {  2,   96,   24,    PERCUSSIVE_CHANNEL, 9 ,   0.97f, 1.0f, PAD_DECAY, PAD_STYLE },  // ring 5, note 9: red
+  {  2,   96,   24,    PERCUSSIVE_CHANNEL, 9 ,   0.66f, 1.0f, PAD_DECAY, PAD_STYLE },  // ring 5, note 9: blue
   {  2,   96,   24,    PERCUSSIVE_CHANNEL, 10,   0.33f, 1.0f, PAD_DECAY, PAD_STYLE },  // ring 5, note 10: green
-  {  2,   120,  24,    PERCUSSIVE_CHANNEL, 11,   0.97f, 1.0f, PAD_DECAY, PAD_STYLE },  // ring 6, note 11: red
+  {  2,   120,  24,    PERCUSSIVE_CHANNEL, 11,   0.66f, 1.0f, PAD_DECAY, PAD_STYLE },  // ring 6, note 11: blue
   {  2,   120,  24,    PERCUSSIVE_CHANNEL, 12,   0.33f, 1.0f, PAD_DECAY, PAD_STYLE },  // ring 6, note 12: green
   {  3,   0,    7,     PERCUSSIVE_CHANNEL, 42,   0.55f, 0.8f, 150,   FLASH },  // closed hi-hat
 };
@@ -946,7 +970,7 @@ void setup() {
   // Add the MIDI interface first thing, before the Mac finishes enumerating,
   // so the very first connection already includes MIDI. This avoids a
   // "serial-only, then MIDI" double connection after a reset.
-  usb_midi.setStringDescriptor("QT Py MIDI Lights");
+  usb_midi.setStringDescriptor(USB_NAME);
   usb_midi.begin();
 
 #ifdef HAS_STATUS
@@ -961,7 +985,8 @@ void setup() {
 #endif
 
   for (int pt = 0; pt < NUM_PORTS; pt++) {
-    ports[pt] = new Adafruit_NeoPixel(PORTS[pt].pixels, PORTS[pt].pin, PORTS[pt].order);
+    // a disabled port still gets a 1-pixel driver so its pin is driven low, not floating
+    ports[pt] = new Adafruit_NeoPixel(max(1, PORTS[pt].pixels), PORTS[pt].pin, PORTS[pt].order);
     ports[pt]->begin();
     ports[pt]->setBrightness(PORTS[pt].brightness);
     ports[pt]->clear();
@@ -1000,7 +1025,7 @@ void setup() {
   }
 
   selfTest();
-  Serial.println("QT Py MIDI lights ready");
+  Serial.print(USB_NAME); Serial.println(" ready");
 }
 
 void loop() {
